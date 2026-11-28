@@ -207,22 +207,25 @@ public class BotStorage {
     }
 
     private void setBytes(File file, byte[] bytes) throws IOException {
-        final FileOutputStream fos = new FileOutputStream(file);
+        byte[] iv = null;
         if (secured) {
             try {
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
                 cipher.init(Cipher.ENCRYPT_MODE, getSecretKey());
-                byte[] iv = cipher.getIV();
-                fos.write(iv.length);
-                fos.write(iv);
+                iv = cipher.getIV();
                 bytes = cipher.doFinal(bytes);
             } catch (Exception e) {
                 FileLog.e(e);
                 throw new RuntimeException("UNKNOWN_ERROR");
             }
         }
-        fos.write(bytes);
-        fos.close();
+        try (final FileOutputStream fos = new FileOutputStream(file)) {
+            if (iv != null) {
+                fos.write(iv.length);
+                fos.write(iv);
+            }
+            fos.write(bytes);
+        }
     }
 
     private JSONObject getJSON() {
@@ -265,7 +268,7 @@ public class BotStorage {
     public void setKey(String key, String value) {
         if (secured && !isSecuredSupported())
             throw new RuntimeException("UNSUPPORTED");
-        if (key.length() + value.length() > 5 * 1024 * 1024)
+        if (key.length() + (value == null ? 0 : value.length()) > 5 * 1024 * 1024)
             throw new RuntimeException("QUOTA_EXCEEDED");
         final JSONObject object = getJSON();
         try {
@@ -297,7 +300,7 @@ public class BotStorage {
         if (secured && !isSecuredSupported())
             throw new RuntimeException("UNSUPPORTED");
         final JSONObject thisJSON = getJSON();
-        final String value = thisJSON.optString(key);
+        final String value = (thisJSON.has(key) && !thisJSON.isNull(key)) ? thisJSON.optString(key) : null;
         boolean can_restore = false;
         if (secured && value == null && !thisJSON.keys().hasNext()) {
             final HashSet<Long> activeUsers = new HashSet<>();

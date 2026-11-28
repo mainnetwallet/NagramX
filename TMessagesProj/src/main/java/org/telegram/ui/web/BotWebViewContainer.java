@@ -2764,7 +2764,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
             case "web_app_secure_storage_clear": {
                 if (botUser == null) return;
                 if (secureStorage == null) secureStorage = new BotStorage(getContext(), currentAccount, UserConfig.getInstance(currentAccount).getClientUserId(), botUser.id, true);
-                clearStorageKey(secureStorage, eventData, "secure_storage_cleared", "secure_storage_cleared");
+                clearStorageKey(secureStorage, eventData, "secure_storage_cleared", "secure_storage_failed");
                 break;
             }
             case "web_app_secure_storage_restore_key": {
@@ -3026,7 +3026,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         }
         String value;
         try {
-            value = o.optString("value");
+            value = o.isNull("value") ? null : o.getString("value");
         } catch (Exception e) {
             notifyEvent(eventFail, obj("req_id", req_id, "error", "VALUE_INVALID"));
             return;
@@ -3068,9 +3068,9 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         try {
             Pair<String, Boolean> pair = storage.getKey(key);
             if (storage.secured && pair.first == null) {
-                notifyEvent(eventSuccess, obj("req_id", req_id, "value", pair.first, "can_restore", pair.second));
+                notifyEvent(eventSuccess, obj("req_id", req_id, "value", pair.first == null ? JSONObject.NULL : pair.first, "can_restore", pair.second));
             } else {
-                notifyEvent(eventSuccess, obj("req_id", req_id, "value", pair.first));
+                notifyEvent(eventSuccess, obj("req_id", req_id, "value", pair.first == null ? JSONObject.NULL : pair.first));
             }
         } catch (RuntimeException e) {
             notifyEvent(eventFail, obj("req_id", req_id, "error", e.getMessage()));
