@@ -28,8 +28,7 @@ jobs:
       - name: Set up Ccache
         uses: hendrikmuhs/ccache-action@v1.2.23
         with:
-          append-timestamp: false
-          max-size: 1G
+          max-size: 2G
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
@@ -58,6 +57,10 @@ jobs:
             sed -i '/^org\.gradle\.jvmargs=/d' gradle.properties
             echo "org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=2G -XX:+UseParallelGC -Dfile.encoding=UTF-8" >> gradle.properties
           fi
+      - name: Disable R8 minify for speed
+        run: |
+          sed -i 's/minifyEnabled = true/minifyEnabled = false/; s/shrinkResources = true/shrinkResources = false/' TMessagesProj/build.gradle
+          grep -nE "minifyEnabled|shrinkResources" TMessagesProj/build.gradle
       - name: Prepare signing key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
